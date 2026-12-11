@@ -1,0 +1,13 @@
+{
+  "name": "ngocanh",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NGOCANH - loc don trung, so sanh DON MOI va DON DA DONG",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
