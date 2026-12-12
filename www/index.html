@@ -195,11 +195,15 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'
 // Tiếng bíp
 let ac;
 document.addEventListener('click',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
+// Âm thanh đơn trùng: file trungroi.mp3 nằm cùng thư mục với index.html
+let alarm=null;
+try{alarm=new Audio('trungroi.mp3');alarm.preload='auto';alarm.volume=1}catch(e){}
 function beep(bad){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
     const t0=ac.currentTime;
-    if(bad){
-      // còi báo động: 2 tông cao/thấp luân phiên, khoảng 1,4 giây
+    if(bad&&alarm&&alarm.readyState>=2){alarm.currentTime=0;alarm.play().catch(()=>{})}
+    else if(bad){
+      // (dự phòng) còi báo động: 2 tông cao/thấp luân phiên, khoảng 1,4 giây
       for(let i=0;i<6;i++){
         const o=ac.createOscillator(),g=ac.createGain();
         o.type='square';o.frequency.value=i%2?700:1100;
