@@ -192,31 +192,38 @@ const NAME={new:'Đơn mới',done:'Đơn đã đóng'};
 const save=()=>{try{localStorage.setItem('anhngoc',JSON.stringify(data))}catch(e){}};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 
-// Tiếng bíp
+// Mở khóa âm thanh khi người dùng chạm màn hình
 let ac;
 document.addEventListener('click',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
-// Âm thanh đơn trùng: file trungroi.mp3 nằm cùng thư mục với index.html
+// Âm thanh: đơn mới = 1 tiếng bíp ngắn; đơn trùng = file trungroi.mp3 (cùng thư mục với index.html)
 let alarm=null;
 try{alarm=new Audio('trungroi.mp3');alarm.preload='auto';alarm.volume=1}catch(e){}
-function beep(bad){
+function tone(freq,type,vol,start,dur){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.value=freq;g.gain.value=vol;
+  o.connect(g);g.connect(ac.destination);o.start(start);o.stop(start+dur);
+}
+function siren(){   // chỉ dùng khi không phát được trungroi.mp3 (thiếu file hoặc file lỗi)
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
     const t0=ac.currentTime;
-    if(bad&&alarm&&alarm.readyState>=2){alarm.currentTime=0;alarm.play().catch(()=>{})}
-    else if(bad){
-      // (dự phòng) còi báo động: 2 tông cao/thấp luân phiên, khoảng 1,4 giây
-      for(let i=0;i<6;i++){
-        const o=ac.createOscillator(),g=ac.createGain();
-        o.type='square';o.frequency.value=i%2?700:1100;
-        g.gain.value=.6;o.connect(g);g.connect(ac.destination);
-        const s=t0+i*.24;o.start(s);o.stop(s+.22);
-      }
-    }else{
-      const o=ac.createOscillator(),g=ac.createGain();
-      o.type='sine';o.frequency.value=1500;
-      g.gain.value=.3;o.connect(g);g.connect(ac.destination);
-      o.start(t0);o.stop(t0+.12);
-    }}catch(e){}
-  if(bad&&navigator.vibrate)navigator.vibrate([300,100,300,100,300]);
+    for(let i=0;i<6;i++)tone(i%2?700:1100,'square',.6,t0+i*.24,.22);
+  }catch(e){}
+}
+function beep(bad){
+  if(bad){
+    // đơn trùng: phát trungroi.mp3; chỉ khi mp3 lỗi mới dùng còi dự phòng
+    if(alarm){
+      try{alarm.currentTime=0}catch(e){}
+      const p=alarm.play();
+      if(p&&p.catch)p.catch(siren);
+    }else siren();
+    if(navigator.vibrate)navigator.vibrate([300,100,300,100,300]);
+    return;
+  }
+  // đơn mới quét lần đầu: 1 tiếng bíp ngắn
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    tone(1500,'sine',.3,ac.currentTime,.12);
+  }catch(e){}
 }
 let at;
 function say(msg,ok){
