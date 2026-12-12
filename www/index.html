@@ -168,19 +168,27 @@ const NAME={new:'Đơn mới',done:'Đơn đã đóng'};
 const save=()=>{try{localStorage.setItem('anhngoc',JSON.stringify(data))}catch(e){}};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 
-// Tiếng bíp
+// Âm thanh: đơn mới = 1 tiếng tít, đơn trùng = còi báo động
 let ac;
 document.addEventListener('click',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function beep(bad){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
-    const n=bad?3:1;
-    for(let i=0;i<n;i++){
+    const t0=ac.currentTime;
+    if(bad){
+      // còi báo động: 2 tông cao/thấp luân phiên, khoảng 1,4 giây
+      for(let i=0;i<6;i++){
+        const o=ac.createOscillator(),g=ac.createGain();
+        o.type='square';o.frequency.value=i%2?700:1100;
+        g.gain.value=.6;o.connect(g);g.connect(ac.destination);
+        const s=t0+i*.24;o.start(s);o.stop(s+.22);
+      }
+    }else{
       const o=ac.createOscillator(),g=ac.createGain();
-      o.type='square';o.frequency.value=bad?880:1200;
-      g.gain.value=.25;o.connect(g);g.connect(ac.destination);
-      const s=ac.currentTime+i*.22;o.start(s);o.stop(s+.15);
+      o.type='sine';o.frequency.value=1500;
+      g.gain.value=.3;o.connect(g);g.connect(ac.destination);
+      o.start(t0);o.stop(t0+.12);
     }}catch(e){}
-  if(bad&&navigator.vibrate)navigator.vibrate([200,100,200]);
+  if(bad&&navigator.vibrate)navigator.vibrate([300,100,300,100,300]);
 }
 let at;
 function say(msg,ok){
@@ -188,7 +196,7 @@ function say(msg,ok){
   clearTimeout(at);at=setTimeout(()=>a.style.display='none',ok?1200:4000);
 }
 
-// Thêm mã: trùng thì báo đỏ, không tính thêm
+// Thêm mã: trùng thì báo đỏ + còi, KHÔNG thêm vào danh sách, KHÔNG đổi tổng đơn
 function addCode(raw){
   const c=String(raw||'').trim().toUpperCase();
   if(!c)return;
@@ -287,7 +295,7 @@ async function scan(){
     }
     if(code){
       const now=Date.now(),c=code.trim().toUpperCase();
-      if(c===last&&now-lastAt<2000){lastAt=now}  // tránh báo lặp khi vẫn đang chĩa vào cùng mã
+      if(c===last&&now-lastAt<800){lastAt=now}  // đang giữ yên cùng một mã: không báo lặp. Rời mã khỏi khung ~1 giây rồi quét lại thì báo
       else{last=c;lastAt=now;addCode(c)}
     }
   }catch(e){}
